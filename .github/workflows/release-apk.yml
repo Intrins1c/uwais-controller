@@ -2,7 +2,9 @@ name: Publish APK Release
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - 'feature/**'
     paths:
       - target/uwais-controller.apk
       - .github/workflows/release-apk.yml
@@ -12,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-apk
+  group: release-apk-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -27,26 +29,47 @@ jobs:
           test -f target/uwais-controller.apk
           ls -lh target/uwais-controller.apk
 
-      - name: Publish or update latest release
+      - name: Publish or update release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="latest"
           VERSION="$(node -p "require('./package.json').version")"
           SHORT_SHA="${GITHUB_SHA::7}"
-          NOTES="Prebuilt Android APK v${VERSION} from \`main\` (\`${SHORT_SHA}\`). Download \`uwais-controller.apk\` below and install it on your Android device."
+          BRANCH="${GITHUB_REF_NAME}"
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -f "$TAG" "$GITHUB_SHA"
-          git push origin "refs/tags/$TAG" --force
 
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" target/uwais-controller.apk --clobber
-            gh release edit "$TAG" --title "Uwais Controller v${VERSION}" --notes "$NOTES" --latest
+          if [ "$BRANCH" = "main" ]; then
+            TAG="latest"
+            ASSET="uwais-controller.apk"
+            TITLE="Uwais Controller v${VERSION}"
+            NOTES="Stable prebuilt Android APK v${VERSION} from \`main\` (\`${SHORT_SHA}\`). Download \`${ASSET}\` below and install it on your Android device."
+            cp target/uwais-controller.apk "$ASSET"
+
+            git tag -f "$TAG" "$GITHUB_SHA"
+            git push origin "refs/tags/$TAG" --force
+
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              gh release upload "$TAG" "$ASSET" --clobber
+              gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest
+            else
+              gh release create "$TAG" "$ASSET" --title "$TITLE" --notes "$NOTES" --latest
+            fi
           else
-            gh release create "$TAG" target/uwais-controller.apk \
-              --title "Uwais Controller v${VERSION}" \
-              --notes "$NOTES" \
-              --latest
+            TAG="beta"
+            ASSET="uwais-controller-beta.apk"
+            TITLE="Uwais Controller v${VERSION}-beta (${BRANCH})"
+            NOTES="Beta prebuilt Android APK v${VERSION}-beta from branch \`${BRANCH}\` (\`${SHORT_SHA}\`) for testing before merging into \`main\`. Download \`${ASSET}\` below. Stable \`main\` builds remain on the \`latest\` release."
+            cp target/uwais-controller.apk "$ASSET"
+
+            git tag -f "$TAG" "$GITHUB_SHA"
+            git push origin "refs/tags/$TAG" --force
+
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              gh release upload "$TAG" "$ASSET" --clobber
+              gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --prerelease
+            else
+              gh release create "$TAG" "$ASSET" --title "$TITLE" --notes "$NOTES" --prerelease
+            fi
           fi
