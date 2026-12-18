@@ -3,10 +3,13 @@ import {
   GamepadButton,
   GamepadState,
   hatFromDirections,
+  swapAbXyBits,
 } from '../hid/gamepad';
 import { Control } from '../layouts/types';
 import { TRIGGER_BUTTON_THRESHOLD, applyDeadzone } from './resolveState';
 import { ActivityMap, ControlActivity, IDLE_ACTIVITY } from './types';
+
+export { swapAbXyBits };
 
 export interface PhysicalGamepadInput {
   /** Bitmask built from GAMEPAD_BUTTON_BITS. */
@@ -42,32 +45,8 @@ export interface PhysicalGamepadOptions {
   swapAbXy?: boolean;
 }
 
-const SOUTH_MASK = 1 << GAMEPAD_BUTTON_BITS.south;
-const EAST_MASK = 1 << GAMEPAD_BUTTON_BITS.east;
-const WEST_MASK = 1 << GAMEPAD_BUTTON_BITS.west;
-const NORTH_MASK = 1 << GAMEPAD_BUTTON_BITS.north;
-const FACE_MASK = SOUTH_MASK | EAST_MASK | WEST_MASK | NORTH_MASK;
-
 const L2_MASK = 1 << GAMEPAD_BUTTON_BITS.l2;
 const R2_MASK = 1 << GAMEPAD_BUTTON_BITS.r2;
-
-/** Swaps A/B (south/east) and X/Y (west/north) for handhelds kept in Nintendo mode. */
-export function swapAbXyBits(buttons: number): number {
-  let result = buttons & ~FACE_MASK;
-  if ((buttons & SOUTH_MASK) !== 0) {
-    result |= EAST_MASK;
-  }
-  if ((buttons & EAST_MASK) !== 0) {
-    result |= SOUTH_MASK;
-  }
-  if ((buttons & WEST_MASK) !== 0) {
-    result |= NORTH_MASK;
-  }
-  if ((buttons & NORTH_MASK) !== 0) {
-    result |= WEST_MASK;
-  }
-  return result;
-}
 
 interface NormalizedPhysical {
   buttons: number;

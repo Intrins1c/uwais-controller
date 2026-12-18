@@ -59,8 +59,8 @@ profile.
   Classic HID (gamepad, keyboard & mouse combo).
 - **Physical gamepad passthrough**: forwards USB/Bluetooth controllers and
   built-in Android handheld controls alongside on-screen controls, with a
-  **Swap physical A/B & X/Y** toggle in Settings for handhelds using Nintendo
-  button layout.
+  **Swap A/B & X/Y** toggle in Settings that swaps face-button outputs for both
+  on-screen and physical controls.
 - **Layouts**: offset sticks (Xbox-style), symmetric sticks (PlayStation-style),
   retro pad, shooter, racing with analog pedals, arcade stick (Vewlix),
   leverless, keyboard & mouse with trackpad, and a full keyboard.

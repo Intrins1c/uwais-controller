@@ -73,8 +73,8 @@ export function SettingsScreen({ navigation }: ScreenProps<'Settings'>) {
               onChange={haptics => updateSettings({ haptics })}
             />
             <ToggleRow
-              label="Swap physical A/B & X/Y"
-              description="Use Xbox button positions when a handheld is set to Nintendo layout"
+              label="Swap A/B & X/Y"
+              description="Swap A/B and X/Y button outputs for on-screen and physical controls"
               value={settings.swapPhysicalAbXy}
               onChange={swapPhysicalAbXy =>
                 updateSettings({ swapPhysicalAbXy })

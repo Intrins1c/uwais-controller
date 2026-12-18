@@ -23,7 +23,7 @@ export interface Settings {
   showInputMonitor: boolean;
   /** Reconnect to the last host when the app opens. */
   autoReconnect: boolean;
-  /** Swap physical A/B and X/Y for handhelds configured in Nintendo layout. */
+  /** Swap A/B and X/Y outputs for on-screen and physical gamepad inputs. */
   swapPhysicalAbXy: boolean;
   lastHostAddress: string | null;
 }

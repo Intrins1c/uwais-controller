@@ -3,6 +3,7 @@ import {
   GamepadButton,
   NEUTRAL_GAMEPAD,
   hatFromDirections,
+  swapAbXyBits,
 } from '../hid/gamepad';
 import { Key } from '../hid/keyboard';
 import { MOUSE_BUTTON_BITS } from '../hid/mouse';
@@ -34,6 +35,8 @@ interface Directions {
 export interface ResolveOptions {
   /** Radial stick deadzone, 0..1. */
   deadzone: number;
+  /** Swap A/B (south/east) and X/Y (west/north) button outputs. */
+  swapAbXy?: boolean;
 }
 
 /**
@@ -147,6 +150,9 @@ export function resolveState(
     }
   }
 
+  if (options.swapAbXy) {
+    gamepad.buttons = swapAbXyBits(gamepad.buttons);
+  }
   gamepad.hat = hatFromDirections(hat.up, hat.down, hat.left, hat.right);
   return { gamepad, keys: [...keys], mouse: { buttons: mouseButtons } };
 }

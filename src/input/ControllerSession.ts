@@ -168,6 +168,7 @@ export class ControllerSession {
 
     const state = resolveState(this.controls, this.router.activities, {
       deadzone: this.options.deadzone,
+      swapAbXy: this.options.swapPhysicalAbXy,
     });
     state.gamepad = mergePhysicalGamepadState(
       state.gamepad,

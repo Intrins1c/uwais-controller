@@ -41,6 +41,30 @@ describe('resolveState', () => {
     );
   });
 
+  it('swaps A/B and X/Y outputs when swapAbXy is enabled', () => {
+    const controls = [
+      pad('south', at),
+      pad('west', at),
+      pad('start', at),
+    ];
+    const state = resolveState(
+      controls,
+      new Map(
+        Object.entries({
+          south: pressed,
+          west: pressed,
+          start: pressed,
+        }),
+      ),
+      { deadzone: 0, swapAbXy: true },
+    );
+    expect(state.gamepad.buttons).toBe(
+      (1 << GAMEPAD_BUTTON_BITS.east) |
+        (1 << GAMEPAD_BUTTON_BITS.north) |
+        (1 << GAMEPAD_BUTTON_BITS.start),
+    );
+  });
+
   it('drives the trigger axis from a digital L2 button', () => {
     const state = resolve([pad('l2', at)], { l2: pressed });
     expect(state.gamepad.lt).toBe(1);

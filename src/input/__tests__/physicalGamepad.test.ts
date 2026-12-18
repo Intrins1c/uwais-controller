@@ -280,4 +280,57 @@ describe('ControllerSession physical gamepad integration', () => {
 
     session.dispose();
   });
+
+  it('swaps on-screen touch face buttons and merges with physical swap without double-swapping', () => {
+    const controls = [
+      pad('south', right(0.3, 0.5, 0.2)),
+      pad('east', right(0.15, 0.5, 0.2)),
+      pad('west', right(0.45, 0.5, 0.2)),
+    ];
+    const activities = new Map<string, ControlActivity>();
+    let latestState: ControllerState | undefined;
+
+    const session = new ControllerSession(
+      controls,
+      SCREEN,
+      { sendReport: () => {} },
+      {
+        deadzone: 0,
+        mouseSensitivity: 1,
+        swapPhysicalAbXy: true,
+      },
+      {
+        onActivity: (id, activity) => activities.set(id, activity),
+        onState: state => {
+          latestState = state;
+        },
+      },
+    );
+
+    const southRect = controlRect(controls[0], SCREEN);
+    const westRect = controlRect(controls[2], SCREEN);
+    session.touchStart(1, southRect.cx, southRect.cy, 10);
+    session.touchStart(2, westRect.cx, westRect.cy, 20);
+
+    // Visual highlight stays on touched buttons while output bits are swapped
+    expect(activities.get('south')?.pressed).toBe(true);
+    expect(activities.get('west')?.pressed).toBe(true);
+    expect(activities.get('east')).toBeUndefined();
+    expect(latestState?.gamepad.buttons).toBe(
+      (1 << GAMEPAD_BUTTON_BITS.east) | (1 << GAMEPAD_BUTTON_BITS.north),
+    );
+
+    // Simultaneous physical east swaps to south once (no double swap)
+    session.setPhysicalInput({
+      ...NEUTRAL_PHYSICAL_GAMEPAD,
+      buttons: 1 << GAMEPAD_BUTTON_BITS.east,
+    });
+    expect(latestState?.gamepad.buttons).toBe(
+      (1 << GAMEPAD_BUTTON_BITS.south) |
+        (1 << GAMEPAD_BUTTON_BITS.east) |
+        (1 << GAMEPAD_BUTTON_BITS.north),
+    );
+
+    session.dispose();
+  });
 });
