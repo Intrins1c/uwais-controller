@@ -1,18 +1,20 @@
 import { ReactNode, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { ChipGroup } from '../../components/Chip';
+import { Chip, ChipGroup } from '../../components/Chip';
 import { Sheet } from '../../components/Sheet';
 import { GamepadButton } from '../../hid/gamepad';
-import { BINDABLE_KEYS, keyLabel } from '../../hid/keyboard';
+import { BINDABLE_KEYS, Key, keyLabel } from '../../hid/keyboard';
 import { MouseButton } from '../../hid/mouse';
 import {
+  AtomicBinding,
   ButtonBinding,
   ButtonControl,
+  ButtonMode,
   ButtonShape,
   Control,
   DirectionalOutput,
 } from '../../layouts/types';
-import { gamepadButtonLabel } from '../../themes/glyphs';
+import { bindingLabel, gamepadButtonLabel } from '../../themes/glyphs';
 import { useTheme } from '../../themes/ThemeProvider';
 
 const GAMEPAD_BUTTONS: GamepadButton[] = [
@@ -47,6 +49,73 @@ const BINDING_TYPES: { value: ButtonBinding['type']; label: string }[] = [
   { value: 'gamepad', label: 'Gamepad' },
   { value: 'key', label: 'Keyboard' },
   { value: 'mouse', label: 'Mouse' },
+  { value: 'combo', label: 'Combo' },
+];
+
+const ATOMIC_TYPES: { value: AtomicBinding['type']; label: string }[] = [
+  { value: 'key', label: 'Key' },
+  { value: 'gamepad', label: 'Gamepad' },
+  { value: 'mouse', label: 'Mouse' },
+];
+
+const BUTTON_MODES: { value: ButtonMode; label: string }[] = [
+  { value: 'momentary', label: 'Normal' },
+  { value: 'toggle', label: 'Toggle' },
+  { value: 'turbo', label: 'Turbo' },
+];
+
+const MAX_COMBO_STEPS = 6;
+
+const QUICK_COMBOS: { label: string; bindings: AtomicBinding[] }[] = [
+  {
+    label: 'Alt+Tab',
+    bindings: [
+      { type: 'key', usage: Key.AltLeft },
+      { type: 'key', usage: Key.Tab },
+    ],
+  },
+  {
+    label: 'Win+G',
+    bindings: [
+      { type: 'key', usage: Key.MetaLeft },
+      { type: 'key', usage: Key.G },
+    ],
+  },
+  {
+    label: 'Ctrl+C',
+    bindings: [
+      { type: 'key', usage: Key.ControlLeft },
+      { type: 'key', usage: Key.C },
+    ],
+  },
+  {
+    label: 'Ctrl+V',
+    bindings: [
+      { type: 'key', usage: Key.ControlLeft },
+      { type: 'key', usage: Key.V },
+    ],
+  },
+  {
+    label: 'LB+RB',
+    bindings: [
+      { type: 'gamepad', button: 'l1' },
+      { type: 'gamepad', button: 'r1' },
+    ],
+  },
+  {
+    label: 'L2+R2',
+    bindings: [
+      { type: 'gamepad', button: 'l2' },
+      { type: 'gamepad', button: 'r2' },
+    ],
+  },
+  {
+    label: 'Home+X',
+    bindings: [
+      { type: 'gamepad', button: 'home' },
+      { type: 'gamepad', button: 'west' },
+    ],
+  },
 ];
 
 const SHAPES: { value: ButtonShape; label: string }[] = [
@@ -81,6 +150,13 @@ const DEFAULT_BINDINGS: Record<ButtonBinding['type'], ButtonBinding> = {
   gamepad: { type: 'gamepad', button: 'south' },
   key: { type: 'key', usage: BINDABLE_KEYS[0] },
   mouse: { type: 'mouse', button: 'left' },
+  combo: {
+    type: 'combo',
+    bindings: [
+      { type: 'key', usage: Key.AltLeft },
+      { type: 'key', usage: Key.Tab },
+    ],
+  },
 };
 
 interface Props {
@@ -147,11 +223,27 @@ function ButtonFields({
   const { colors } = theme;
   const { binding } = control;
   const [label, setLabel] = useState(control.label ?? '');
+  const [comboAddType, setComboAddType] = useState<AtomicBinding['type']>('key');
 
   const bind = (next: ButtonBinding) => onChange({ ...control, binding: next });
   const changeLabel = (text: string) => {
     setLabel(text);
     onChange({ ...control, label: text.trim() || undefined });
+  };
+  const addComboStep = (step: AtomicBinding) => {
+    if (binding.type !== 'combo' || binding.bindings.length >= MAX_COMBO_STEPS) {
+      return;
+    }
+    bind({ type: 'combo', bindings: [...binding.bindings, step] });
+  };
+  const removeComboStep = (index: number) => {
+    if (binding.type !== 'combo' || binding.bindings.length <= 1) {
+      return;
+    }
+    bind({
+      type: 'combo',
+      bindings: binding.bindings.filter((_, idx) => idx !== index),
+    });
   };
 
   return (
@@ -162,7 +254,7 @@ function ButtonFields({
           onChangeText={changeLabel}
           placeholder="Leave empty to use the default"
           placeholderTextColor={colors.textMuted}
-          maxLength={8}
+          maxLength={12}
           disableFullscreenUI
           style={[
             styles.input,
@@ -184,6 +276,14 @@ function ButtonFields({
                 shape === 'pill' && control.aspect <= 1 ? 2 : control.aspect,
             })
           }
+        />
+      </Field>
+
+      <Field label="Behaviour">
+        <ChipGroup
+          options={BUTTON_MODES}
+          value={control.mode ?? 'momentary'}
+          onChange={mode => onChange({ ...control, mode })}
         />
       </Field>
 
@@ -221,6 +321,89 @@ function ButtonFields({
           value={binding.button}
           onChange={button => bind({ type: 'mouse', button })}
         />
+      )}
+      {binding.type === 'combo' && (
+        <>
+          <Field label="Quick combos">
+            <View style={styles.chipRow}>
+              {QUICK_COMBOS.map(preset => (
+                <Chip
+                  key={preset.label}
+                  label={preset.label}
+                  selected={false}
+                  onPress={() =>
+                    bind({ type: 'combo', bindings: preset.bindings })
+                  }
+                />
+              ))}
+            </View>
+          </Field>
+
+          <Field
+            label={`Steps (${binding.bindings.length}/${MAX_COMBO_STEPS}) — tap to remove`}
+          >
+            <View style={styles.chipRow}>
+              {binding.bindings.map((step, index) => (
+                <Chip
+                  key={`${step.type}-${index}`}
+                  label={`${bindingLabel(step, theme.glyphs)} ×`}
+                  selected
+                  onPress={() => removeComboStep(index)}
+                />
+              ))}
+            </View>
+          </Field>
+
+          {binding.bindings.length < MAX_COMBO_STEPS && (
+            <Field label="Add input to combo">
+              <ChipGroup
+                options={ATOMIC_TYPES}
+                value={comboAddType}
+                onChange={type =>
+                  setComboAddType(type as AtomicBinding['type'])
+                }
+              />
+              {comboAddType === 'key' && (
+                <View style={styles.chipRow}>
+                  {BINDABLE_KEYS.map(usage => (
+                    <Chip
+                      key={usage}
+                      label={keyLabel(usage)}
+                      selected={false}
+                      onPress={() => addComboStep({ type: 'key', usage })}
+                    />
+                  ))}
+                </View>
+              )}
+              {comboAddType === 'gamepad' && (
+                <View style={styles.chipRow}>
+                  {GAMEPAD_BUTTONS.map(button => (
+                    <Chip
+                      key={button}
+                      label={gamepadButtonLabel(button, theme.glyphs)}
+                      selected={false}
+                      onPress={() => addComboStep({ type: 'gamepad', button })}
+                    />
+                  ))}
+                </View>
+              )}
+              {comboAddType === 'mouse' && (
+                <View style={styles.chipRow}>
+                  {MOUSE_BUTTONS.map(option => (
+                    <Chip
+                      key={option.value}
+                      label={option.label}
+                      selected={false}
+                      onPress={() =>
+                        addComboStep({ type: 'mouse', button: option.value })
+                      }
+                    />
+                  ))}
+                </View>
+              )}
+            </Field>
+          )}
+        </>
       )}
     </>
   );
@@ -261,5 +444,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     fontSize: 14,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
   },
 });

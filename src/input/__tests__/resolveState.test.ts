@@ -124,6 +124,26 @@ describe('resolveState', () => {
     expect(state.keys.sort()).toEqual([Key.A, Key.W, Key.Space].sort());
     expect(state.mouse.buttons).toBe(1);
   });
+
+  it('fires every binding inside a combo button simultaneously', () => {
+    const comboControl: Control = {
+      ...pad('south', at),
+      id: 'combo-btn',
+      binding: {
+        type: 'combo',
+        bindings: [
+          { type: 'key', usage: Key.AltLeft },
+          { type: 'key', usage: Key.Tab },
+          { type: 'gamepad', button: 'l1' },
+          { type: 'mouse', button: 'left' },
+        ],
+      },
+    };
+    const state = resolve([comboControl], { 'combo-btn': pressed });
+    expect(state.keys.sort()).toEqual([Key.AltLeft, Key.Tab].sort());
+    expect(state.gamepad.buttons).toBe(1 << GAMEPAD_BUTTON_BITS.l1);
+    expect(state.mouse.buttons).toBe(1);
+  });
 });
 
 describe('applyDeadzone', () => {

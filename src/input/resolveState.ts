@@ -7,7 +7,7 @@ import {
 } from '../hid/gamepad';
 import { Key } from '../hid/keyboard';
 import { MOUSE_BUTTON_BITS } from '../hid/mouse';
-import { Control, DirectionalOutput } from '../layouts/types';
+import { AtomicBinding, Control, DirectionalOutput } from '../layouts/types';
 import { ActivityMap, ControllerState } from './types';
 
 /** Stick deflection needed before it counts as a digital direction. */
@@ -110,6 +110,16 @@ export function resolveState(
     });
   };
 
+  const applyAtomicBinding = (binding: AtomicBinding) => {
+    if (binding.type === 'gamepad') {
+      pressGamepad(binding.button);
+    } else if (binding.type === 'key') {
+      keys.add(binding.usage);
+    } else {
+      mouseButtons |= 1 << MOUSE_BUTTON_BITS[binding.button];
+    }
+  };
+
   for (const control of controls) {
     const activity = activities.get(control.id);
     if (!activity || !activity.pressed) {
@@ -119,12 +129,12 @@ export function resolveState(
     switch (control.kind) {
       case 'button': {
         const { binding } = control;
-        if (binding.type === 'gamepad') {
-          pressGamepad(binding.button);
-        } else if (binding.type === 'key') {
-          keys.add(binding.usage);
+        if (binding.type === 'combo') {
+          for (const step of binding.bindings) {
+            applyAtomicBinding(step);
+          }
         } else {
-          mouseButtons |= 1 << MOUSE_BUTTON_BITS[binding.button];
+          applyAtomicBinding(binding);
         }
         break;
       }

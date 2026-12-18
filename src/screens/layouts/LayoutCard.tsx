@@ -13,6 +13,7 @@ interface Props {
   onUse(): void;
   onEdit(): void;
   onDuplicate(): void;
+  onExport(): void;
   /** Only custom layouts can be deleted. */
   onDelete?(): void;
 }
@@ -24,6 +25,7 @@ export function LayoutCard({
   onUse,
   onEdit,
   onDuplicate,
+  onExport,
   onDelete,
 }: Props) {
   const { theme } = useTheme();
@@ -72,8 +74,9 @@ export function LayoutCard({
           onPress={onEdit}
         />
         <AppButton label="Copy" style={styles.action} onPress={onDuplicate} />
+        <AppButton label="Export" style={styles.action} onPress={onExport} />
         {onDelete && (
-          <AppButton label="Delete" variant="danger" onPress={onDelete} />
+          <AppButton label="Del" variant="danger" onPress={onDelete} />
         )}
       </View>
     </Pressable>

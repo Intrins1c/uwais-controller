@@ -10,7 +10,9 @@ import {
   StepperRow,
   ToggleRow,
 } from '../../components/SettingRow';
+import { GyroActivation, GyroMode } from '../../input/gyro';
 import { ScreenProps } from '../../navigation/types';
+import { removeHostProfile } from '../../settings/hostProfiles';
 import { useSettings } from '../../settings/SettingsProvider';
 import { FaceButtonLayout } from '../../themes/glyphs';
 import { useTheme } from '../../themes/ThemeProvider';
@@ -46,6 +48,26 @@ const SCREEN_LAYOUT_OPTIONS: DropdownOption<FaceButtonLayout>[] = [
     label: 'Nintendo layout',
     description: 'B bottom · A right · Y left · X top',
   },
+];
+
+const GYRO_MODE_OPTIONS: DropdownOption<GyroMode>[] = [
+  { value: 'off', label: 'Off', description: 'Gyroscope disabled (0% battery)' },
+  {
+    value: 'rightStick',
+    label: 'Right stick',
+    description: 'Aiming or camera control in games',
+  },
+  {
+    value: 'mouse',
+    label: 'Mouse',
+    description: 'Air-mouse cursor control (Classic mode)',
+  },
+];
+
+const GYRO_ACTIVATION_OPTIONS: DropdownOption<GyroActivation>[] = [
+  { value: 'l2', label: 'Holding L2 / LT', description: 'Engages while aiming' },
+  { value: 'r2', label: 'Holding R2 / RT', description: 'Engages while firing' },
+  { value: 'always', label: 'Always on', description: 'Continuously active' },
 ];
 
 const PAIRING_STEPS = [
@@ -124,6 +146,12 @@ export function SettingsScreen({ navigation }: ScreenProps<'Settings'>) {
               value={settings.haptics}
               onChange={haptics => updateSettings({ haptics })}
             />
+            <ToggleRow
+              label="Host rumble"
+              description="Vibrate when an Xbox (BLE) game sends force feedback"
+              value={settings.rumbleEnabled}
+              onChange={rumbleEnabled => updateSettings({ rumbleEnabled })}
+            />
             <DropdownRow
               label="Button inputs"
               description={
@@ -191,6 +219,81 @@ export function SettingsScreen({ navigation }: ScreenProps<'Settings'>) {
                 updateSettings({ showInputMonitor })
               }
             />
+          </Card>
+
+          <Card title="Gyro aiming">
+            <DropdownRow
+              label="Gyro mode"
+              value={settings.gyroMode}
+              options={GYRO_MODE_OPTIONS}
+              onChange={gyroMode => updateSettings({ gyroMode })}
+            />
+            <DropdownRow
+              label="Activate when"
+              value={settings.gyroActivation}
+              options={GYRO_ACTIVATION_OPTIONS}
+              onChange={gyroActivation => updateSettings({ gyroActivation })}
+            />
+            <StepperRow
+              label="Gyro sensitivity"
+              description="How strongly motion moves the stick or pointer"
+              value={settings.gyroSensitivity}
+              min={0.2}
+              max={3}
+              step={0.2}
+              format={value => `${value.toFixed(1)}×`}
+              onChange={gyroSensitivity => updateSettings({ gyroSensitivity })}
+            />
+            <ToggleRow
+              label="Invert gyro Y"
+              description="Flip up/down pitch direction"
+              value={settings.gyroInvertY}
+              onChange={gyroInvertY => updateSettings({ gyroInvertY })}
+            />
+          </Card>
+
+          <Card title="Device profiles">
+            <ToggleRow
+              label="Auto-switch per host"
+              description="Remember mode, layout and button mapping per device"
+              value={settings.hostProfilesEnabled}
+              onChange={hostProfilesEnabled =>
+                updateSettings({ hostProfilesEnabled })
+              }
+            />
+            {Object.values(settings.hostProfiles).length === 0 ? (
+              <Text style={[styles.emptyNote, { color: colors.textMuted }]}>
+                Connect to a device once and its preferred mode, button layout
+                and preset will be saved here automatically.
+              </Text>
+            ) : (
+              Object.values(settings.hostProfiles).map(profile => (
+                <SettingRow
+                  key={profile.hostAddress}
+                  label={profile.hostName || profile.hostAddress}
+                  description={`${
+                    profile.controllerMode === 'xbox_ble'
+                      ? 'Xbox (BLE)'
+                      : 'Classic'
+                  } · ${
+                    profile.swapPhysicalAbXy ? 'Nintendo' : 'Xbox'
+                  } inputs`}
+                >
+                  <AppButton
+                    label="Forget"
+                    variant="secondary"
+                    onPress={() =>
+                      updateSettings({
+                        hostProfiles: removeHostProfile(
+                          settings.hostProfiles,
+                          profile.hostAddress,
+                        ),
+                      })
+                    }
+                  />
+                </SettingRow>
+              ))
+            )}
           </Card>
         </ScrollView>
 
@@ -273,5 +376,9 @@ const styles = StyleSheet.create({
   version: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  emptyNote: {
+    fontSize: 12,
+    lineHeight: 17,
   },
 });

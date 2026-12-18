@@ -3,6 +3,14 @@ import { MOUSE_BUTTON_BITS, MouseButton } from '../hid/mouse';
 import { Control } from '../layouts/types';
 import { Size } from './geometry';
 import {
+  GyroActivation,
+  GyroMode,
+  GyroSample,
+  gyroToMouseDelta,
+  gyroToStick,
+  isGyroActive,
+} from './gyro';
+import {
   NEUTRAL_PHYSICAL_GAMEPAD,
   PhysicalGamepadInput,
   mergeControlActivities,
@@ -21,12 +29,18 @@ import {
 
 /** How long a tap on a touchpad holds the mouse button down. */
 const CLICK_DURATION_MS = 40;
+/** Half-period of turbo button pulsing (~11 presses/sec). */
+const TURBO_INTERVAL_MS = 45;
 
 export interface SessionOptions {
   deadzone: number;
   mouseSensitivity: number;
   controllerMode?: ControllerMode;
   swapPhysicalAbXy?: boolean;
+  gyroMode?: GyroMode;
+  gyroActivation?: GyroActivation;
+  gyroSensitivity?: number;
+  gyroInvertY?: boolean;
 }
 
 export interface SessionListeners {
@@ -55,6 +69,12 @@ export class ControllerSession {
   private dirty = false;
   private physicalInput: PhysicalGamepadInput = NEUTRAL_PHYSICAL_GAMEPAD;
   private readonly displayedActivities = new Map<string, ControlActivity>();
+  private readonly toggledButtons = new Set<string>();
+  private readonly heldTurboButtons = new Set<string>();
+  private turboPhase = true;
+  private turboTimer: ReturnType<typeof setInterval> | null = null;
+  private lastGyroSample: GyroSample | null = null;
+  private lastGamepadState = resolveState([], new Map(), { deadzone: 0 }).gamepad;
 
   constructor(
     private readonly controls: Control[],
@@ -104,13 +124,45 @@ export class ControllerSession {
     this.flush();
   }
 
+  setGyroSample(sample: GyroSample): void {
+    const mode = this.options.gyroMode ?? 'off';
+    if (mode === 'off') {
+      return;
+    }
+    const gyroOptions = {
+      mode,
+      activation: this.options.gyroActivation ?? 'l2',
+      sensitivity: this.options.gyroSensitivity ?? 1,
+      invertY: this.options.gyroInvertY ?? false,
+    };
+    this.lastGyroSample = sample;
+    if (!isGyroActive(gyroOptions.activation, this.lastGamepadState)) {
+      return;
+    }
+    if (mode === 'mouse') {
+      const [dx, dy] = gyroToMouseDelta(sample, gyroOptions);
+      if (dx !== 0 || dy !== 0) {
+        this.moveMouse(dx, dy);
+      }
+      return;
+    }
+    this.dirty = true;
+    this.flush();
+  }
+
   cancel(): void {
+    this.stopTurboTimer();
+    this.heldTurboButtons.clear();
     if (
       this.physicalInput !== NEUTRAL_PHYSICAL_GAMEPAD ||
-      this.displayedActivities.size > 0
+      this.displayedActivities.size > 0 ||
+      this.toggledButtons.size > 0 ||
+      this.lastGyroSample !== null
     ) {
       this.dirty = true;
     }
+    this.toggledButtons.clear();
+    this.lastGyroSample = null;
     this.physicalInput = NEUTRAL_PHYSICAL_GAMEPAD;
     this.router.cancelAll();
     this.flush();
@@ -120,6 +172,10 @@ export class ControllerSession {
   dispose(): void {
     this.clickTimers.forEach(clearTimeout);
     this.clickTimers.clear();
+    this.stopTurboTimer();
+    this.heldTurboButtons.clear();
+    this.toggledButtons.clear();
+    this.lastGyroSample = null;
     this.clickMask = 0;
     this.physicalInput = NEUTRAL_PHYSICAL_GAMEPAD;
     this.router.cancelAll();
@@ -135,6 +191,26 @@ export class ControllerSession {
   ): void {
     this.dirty = true;
 
+    if (control.kind === 'button') {
+      if (control.mode === 'toggle' && activity.pressed && !previous.pressed) {
+        if (this.toggledButtons.has(control.id)) {
+          this.toggledButtons.delete(control.id);
+        } else {
+          this.toggledButtons.add(control.id);
+        }
+      } else if (control.mode === 'turbo') {
+        if (activity.pressed) {
+          this.heldTurboButtons.add(control.id);
+          this.ensureTurboTimer();
+        } else {
+          this.heldTurboButtons.delete(control.id);
+          if (this.heldTurboButtons.size === 0) {
+            this.stopTurboTimer();
+          }
+        }
+      }
+    }
+
     // D-pads click on every new direction, like the real thing.
     const newDirection =
       control.kind === 'dpad' &&
@@ -145,11 +221,55 @@ export class ControllerSession {
     }
   }
 
+  private ensureTurboTimer(): void {
+    if (this.turboTimer !== null) {
+      return;
+    }
+    this.turboPhase = true;
+    this.turboTimer = setInterval(() => {
+      this.turboPhase = !this.turboPhase;
+      this.dirty = true;
+      this.flush();
+    }, TURBO_INTERVAL_MS);
+  }
+
+  private stopTurboTimer(): void {
+    if (this.turboTimer !== null) {
+      clearInterval(this.turboTimer);
+      this.turboTimer = null;
+    }
+    this.turboPhase = true;
+  }
+
+  private buildEffectiveActivities(): {
+    visual: Map<string, ControlActivity>;
+    logical: Map<string, ControlActivity>;
+  } {
+    const visual = new Map<string, ControlActivity>(this.router.activities);
+    const logical = new Map<string, ControlActivity>(this.router.activities);
+
+    for (const id of this.toggledButtons) {
+      const latched: ControlActivity = { ...IDLE_ACTIVITY, pressed: true };
+      visual.set(id, latched);
+      logical.set(id, latched);
+    }
+
+    if (!this.turboPhase) {
+      for (const id of this.heldTurboButtons) {
+        logical.delete(id);
+      }
+    }
+
+    return { visual, logical };
+  }
+
   private flush(): void {
     if (!this.dirty) {
       return;
     }
     this.dirty = false;
+
+    const { visual, logical } = this.buildEffectiveActivities();
 
     const physicalOptions = {
       deadzone: this.options.deadzone,
@@ -160,13 +280,10 @@ export class ControllerSession {
       this.physicalInput,
       physicalOptions,
     );
-    const mergedActivities = mergeControlActivities(
-      this.router.activities,
-      physicalActivities,
-    );
+    const mergedActivities = mergeControlActivities(visual, physicalActivities);
     this.syncDisplayedActivities(mergedActivities);
 
-    const state = resolveState(this.controls, this.router.activities, {
+    const state = resolveState(this.controls, logical, {
       deadzone: this.options.deadzone,
       swapAbXy: this.options.swapPhysicalAbXy,
     });
@@ -175,6 +292,23 @@ export class ControllerSession {
       this.physicalInput,
       physicalOptions,
     );
+    this.lastGamepadState = state.gamepad;
+
+    if (this.options.gyroMode === 'rightStick' && this.lastGyroSample) {
+      const gyroOptions = {
+        mode: this.options.gyroMode,
+        activation: this.options.gyroActivation ?? 'l2',
+        sensitivity: this.options.gyroSensitivity ?? 1,
+        invertY: this.options.gyroInvertY ?? false,
+      };
+      if (isGyroActive(gyroOptions.activation, state.gamepad)) {
+        const [gx, gy] = gyroToStick(this.lastGyroSample, gyroOptions);
+        if (Math.hypot(gx, gy) > Math.hypot(state.gamepad.rx, state.gamepad.ry)) {
+          state.gamepad = { ...state.gamepad, rx: gx, ry: gy };
+        }
+      }
+    }
+
     state.mouse.buttons |= this.clickMask;
     this.dispatcher.update(state);
     this.listeners.onState?.(state);

@@ -78,3 +78,37 @@ describe('faceButtonColor with faceButtonLayout', () => {
     ).toBeUndefined();
   });
 });
+
+describe('combo binding labels', () => {
+  it('joins combo steps with + and truncates beyond three', () => {
+    expect(
+      bindingLabel(
+        {
+          type: 'combo',
+          bindings: [
+            { type: 'key', usage: Key.AltLeft },
+            { type: 'key', usage: Key.Tab },
+          ],
+        },
+        'xbox',
+      ),
+    ).toBe('Alt+Tab');
+
+    expect(
+      bindingLabel(
+        {
+          type: 'combo',
+          bindings: [
+            { type: 'gamepad', button: 'l1' },
+            { type: 'gamepad', button: 'r1' },
+            { type: 'gamepad', button: 'l2' },
+            { type: 'gamepad', button: 'r2' },
+          ],
+        },
+        'xbox',
+      ),
+    ).toBe('LB+RB+LT+…');
+
+    expect(bindingLabel({ type: 'combo', bindings: [] }, 'xbox')).toBe('Combo');
+  });
+});

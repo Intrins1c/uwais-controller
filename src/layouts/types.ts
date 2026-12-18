@@ -22,10 +22,17 @@ interface BaseControl extends ControlPosition {
   size: number;
 }
 
-export type ButtonBinding =
+export type AtomicBinding =
   | { type: 'gamepad'; button: GamepadButton }
   | { type: 'key'; usage: number }
   | { type: 'mouse'; button: MouseButton };
+
+export type ButtonBinding =
+  | AtomicBinding
+  | { type: 'combo'; bindings: AtomicBinding[] };
+
+/** Optional press behaviour for power-user buttons. */
+export type ButtonMode = 'momentary' | 'toggle' | 'turbo';
 
 export type ButtonShape = 'circle' | 'pill' | 'square';
 
@@ -37,6 +44,8 @@ export interface ButtonControl extends BaseControl {
   aspect: number;
   /** Overrides the label derived from the binding and glyph style. */
   label?: string;
+  /** Press behaviour; defaults to momentary when omitted. */
+  mode?: ButtonMode;
 }
 
 /** What a stick or d-pad drives on the host. */

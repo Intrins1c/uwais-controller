@@ -55,19 +55,29 @@ profile.
 
 ## Features
 
-- **Emulation modes**: Xbox Series X|S over BLE (native Windows XInput) and
-  Classic HID (gamepad, keyboard & mouse combo).
+- **Emulation modes**: Xbox Series X|S over BLE (native Windows XInput, real
+  device battery reporting, and host rumble feedback) and Classic HID (gamepad,
+  keyboard & mouse combo).
 - **Physical gamepad passthrough**: forwards USB/Bluetooth controllers and
   built-in Android handheld controls alongside on-screen controls, with
   separate **Button inputs** (`Xbox layout` / `Nintendo layout`) and
   **On-screen layout** (`Match theme` / `Xbox layout` / `Nintendo layout`)
-  dropdowns in Settings.
+  dropdowns in Settings, plus an **AMOLED dim screen** mode (double-tap to wake).
+- **Per-host profiles**: automatically remembers mode, layout preset, and
+  button layout per paired Bluetooth device.
+- **Pause menu quick settings**: adjust button layout, gyro mode, haptics,
+  rumble, input monitor, and opacity without leaving the controller screen.
+- **Gyro aiming**: drive the right stick or mouse cursor using the device
+  gyroscope (always on or while holding L2/LT or R2/RT).
 - **Layouts**: offset sticks (Xbox-style), symmetric sticks (PlayStation-style),
   retro pad, shooter, racing with analog pedals, arcade stick (Vewlix),
-  leverless, keyboard & mouse with trackpad, and a full keyboard.
+  leverless, keyboard & mouse with trackpad, and a full keyboard. Export and
+  import custom layouts as JSON to back up or share.
 - **Editor**: drag controls, resize and stretch them, rebind any button to a
-  gamepad button, key or mouse button, and add sticks, d-pads, triggers or
-  trackpads. Presets are copied before they are changed.
+  gamepad button, key, mouse button, or optional **combo chord** (e.g.
+  `Alt+Tab`, `Win+G`, `LB+RB`), choose **Normal / Toggle / Turbo** behaviour,
+  and add sticks, d-pads, triggers or trackpads. Presets are copied before they
+  are changed.
 - **Themes**: seven presets plus overrides for control style, button glyphs
   (Xbox, PlayStation, Nintendo), accent, background, coloured face buttons and
   opacity.

@@ -36,6 +36,17 @@ export type NativeGamepadInput = {
   rt: number;
 };
 
+export type NativeGyroInput = {
+  /** Screen-aligned pitch angular velocity (rad/s, nose up positive). */
+  pitch: number;
+  /** Screen-aligned yaw angular velocity (rad/s, turn left positive). */
+  yaw: number;
+  /** Screen-aligned roll angular velocity (rad/s). */
+  roll: number;
+  /** Delta time since previous sample in seconds. */
+  dt: number;
+};
+
 export interface Spec extends TurboModule {
   getStatus(): Promise<NativeHidStatus>;
   start(): Promise<void>;
@@ -47,9 +58,13 @@ export interface Spec extends TurboModule {
   requestDiscoverable(durationSeconds: number): Promise<boolean>;
   sendReport(reportId: number, data: Array<number>): void;
   setMode(mode: string): Promise<void>;
+  setRumbleEnabled(enabled: boolean): void;
+  setGyroEnabled(enabled: boolean): void;
+  setScreenDimmed(dimmed: boolean): void;
 
   readonly onStatusChanged: CodegenTypes.EventEmitter<NativeHidStatus>;
   readonly onGamepadInput: CodegenTypes.EventEmitter<NativeGamepadInput>;
+  readonly onGyroInput: CodegenTypes.EventEmitter<NativeGyroInput>;
 }
 
 export default TurboModuleRegistry.get<Spec>('HidDevice');

@@ -129,6 +129,15 @@ export function bindingLabel(
       return keyLabel(binding.usage);
     case 'mouse':
       return MOUSE_LABELS[binding.button];
+    case 'combo': {
+      if (binding.bindings.length === 0) {
+        return 'Combo';
+      }
+      const parts = binding.bindings
+        .slice(0, 3)
+        .map(item => bindingLabel(item, glyphs, faceLayout));
+      return binding.bindings.length > 3 ? `${parts.join('+')}+…` : parts.join('+');
+    }
   }
 }
 

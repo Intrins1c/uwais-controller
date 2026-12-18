@@ -36,6 +36,10 @@ export function useControllerSession({
     mouseSensitivity,
     controllerMode,
     swapPhysicalAbXy,
+    gyroMode,
+    gyroActivation,
+    gyroSensitivity,
+    gyroInvertY,
   } = useSettings().settings;
   const session = useRef<ControllerSession | null>(null);
   const surface = useRef<ComponentRef<typeof View>>(null);
@@ -55,6 +59,10 @@ export function useControllerSession({
         mouseSensitivity,
         controllerMode,
         swapPhysicalAbXy,
+        gyroMode,
+        gyroActivation,
+        gyroSensitivity,
+        gyroInvertY,
       },
       {
         onActivity: activities.apply,
@@ -63,11 +71,17 @@ export function useControllerSession({
       },
     );
     session.current = created;
-    const subscription = NativeHidDevice?.onGamepadInput(event =>
+    const gamepadSub = NativeHidDevice?.onGamepadInput(event =>
       created.setPhysicalInput(event),
     );
+    const gyroSub = NativeHidDevice?.onGyroInput(sample =>
+      created.setGyroSample(sample),
+    );
+    NativeHidDevice?.setGyroEnabled(gyroMode !== 'off');
     return () => {
-      subscription?.remove();
+      NativeHidDevice?.setGyroEnabled(false);
+      gyroSub?.remove();
+      gamepadSub?.remove();
       created.dispose();
       session.current = null;
     };
@@ -79,6 +93,10 @@ export function useControllerSession({
     mouseSensitivity,
     controllerMode,
     swapPhysicalAbXy,
+    gyroMode,
+    gyroActivation,
+    gyroSensitivity,
+    gyroInvertY,
     haptics,
     activities,
     onState,

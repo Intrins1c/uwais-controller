@@ -3,6 +3,7 @@ package com.uwaiscontroller.hid
 import android.app.Activity
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
+import android.view.WindowManager
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.BaseActivityEventListener
 import com.facebook.react.bridge.Promise
@@ -17,8 +18,17 @@ import com.uwaiscontroller.specs.NativeHidDeviceSpec
  */
 class HidDeviceModule(reactContext: ReactApplicationContext) : NativeHidDeviceSpec(reactContext) {
 
+  private val rumbleController = RumbleController(reactContext)
+  private val gyroBridge = GyroSensorBridge(reactContext) { sample -> emitOnGyroInput(sample.toMap()) }
+
   private val classicManager = HidDeviceManager(reactContext) { status -> onManagerStatusChanged(MODE_CLASSIC, status) }
-  private val bleXboxManager = BleXboxManager(reactContext) { status -> onManagerStatusChanged(MODE_XBOX_BLE, status) }
+  private val bleXboxManager =
+      BleXboxManager(
+          reactContext,
+          { status -> onManagerStatusChanged(MODE_XBOX_BLE, status) },
+          { data -> rumbleController.handleXboxOutputReport(data) },
+          { rumbleController.cancel() },
+      )
 
   @Volatile private var currentMode = MODE_CLASSIC
 
@@ -51,6 +61,8 @@ class HidDeviceModule(reactContext: ReactApplicationContext) : NativeHidDeviceSp
 
   override fun invalidate() {
     PhysicalGamepadBridge.setListener(null)
+    gyroBridge.release()
+    rumbleController.cancel()
     reactApplicationContext.removeActivityEventListener(activityListener)
     classicManager.release()
     bleXboxManager.release()
@@ -121,6 +133,25 @@ class HidDeviceModule(reactContext: ReactApplicationContext) : NativeHidDeviceSp
         null
       }
 
+  override fun setRumbleEnabled(enabled: Boolean) {
+    rumbleController.setRumbleEnabled(enabled)
+  }
+
+  override fun setGyroEnabled(enabled: Boolean) {
+    gyroBridge.setEnabled(enabled)
+  }
+
+  override fun setScreenDimmed(dimmed: Boolean) {
+    val activity = reactApplicationContext.currentActivity ?: return
+    activity.runOnUiThread {
+      val window = activity.window ?: return@runOnUiThread
+      val params = window.attributes
+      params.screenBrightness =
+          if (dimmed) 0.01f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+      window.attributes = params
+    }
+  }
+
   private fun onManagerStatusChanged(mode: String, status: HidStatus) {
     if (mode == currentMode) {
       emitOnStatusChanged(status.toMap())
@@ -178,6 +209,14 @@ class HidDeviceModule(reactContext: ReactApplicationContext) : NativeHidDeviceSp
         putDouble("ry", ry.toDouble())
         putDouble("lt", lt.toDouble())
         putDouble("rt", rt.toDouble())
+      }
+
+  private fun GyroSample.toMap(): WritableMap =
+      Arguments.createMap().apply {
+        putDouble("pitch", pitch.toDouble())
+        putDouble("yaw", yaw.toDouble())
+        putDouble("roll", roll.toDouble())
+        putDouble("dt", dt.toDouble())
       }
 
   private class PendingRequest(val code: Int, val promise: Promise)

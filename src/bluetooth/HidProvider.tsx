@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 import { useSettings } from '../settings/SettingsProvider';
+import NativeHidDevice from '../specs/NativeHidDevice';
 import { createMockTransport } from './mockTransport';
 import { nativeTransport } from './nativeTransport';
 import { requestBluetoothPermissions } from './permissions';
@@ -167,6 +168,10 @@ export function HidProvider({ children }: { children: ReactNode }) {
   }, [attempt, settings.controllerMode, transport]);
 
   useEffect(() => {
+    NativeHidDevice?.setRumbleEnabled(settings.rumbleEnabled);
+  }, [settings.rumbleEnabled]);
+
+  useEffect(() => {
     const target = settings.lastHostAddress;
     const shouldReconnect =
       registered &&
@@ -177,14 +182,39 @@ export function HidProvider({ children }: { children: ReactNode }) {
       !autoReconnectTried.current;
     if (shouldReconnect) {
       autoReconnectTried.current = true;
+      const profile = settings.hostProfilesEnabled
+        ? settings.hostProfiles[target]
+        : undefined;
+      const connectWithProfile = async () => {
+        if (profile) {
+          if (profile.controllerMode !== settings.controllerMode) {
+            updateSettings({
+              controllerMode: profile.controllerMode,
+              swapPhysicalAbXy: profile.swapPhysicalAbXy,
+              faceButtonLayout: profile.faceButtonLayout,
+            });
+            await transport.setMode(profile.controllerMode);
+          } else {
+            updateSettings({
+              swapPhysicalAbXy: profile.swapPhysicalAbXy,
+              faceButtonLayout: profile.faceButtonLayout,
+            });
+          }
+        }
+        await transport.connect(target);
+      };
       // A failed silent reconnect is not worth an error message.
-      transport.connect(target).catch(() => {});
+      connectWithProfile().catch(() => {});
     }
   }, [
     registered,
     connection,
     settings.autoReconnect,
     settings.lastHostAddress,
+    settings.hostProfilesEnabled,
+    settings.hostProfiles,
+    settings.controllerMode,
+    updateSettings,
     transport,
   ]);
 
@@ -199,9 +229,36 @@ export function HidProvider({ children }: { children: ReactNode }) {
   const connect = useCallback(
     async (target: HostDevice) => {
       userDisconnected.current = false;
-      await attempt(() => transport.connect(target.address));
+      const profile = settings.hostProfilesEnabled
+        ? settings.hostProfiles[target.address]
+        : undefined;
+      await attempt(async () => {
+        if (profile) {
+          if (profile.controllerMode !== settings.controllerMode) {
+            updateSettings({
+              controllerMode: profile.controllerMode,
+              swapPhysicalAbXy: profile.swapPhysicalAbXy,
+              faceButtonLayout: profile.faceButtonLayout,
+            });
+            await transport.setMode(profile.controllerMode);
+          } else {
+            updateSettings({
+              swapPhysicalAbXy: profile.swapPhysicalAbXy,
+              faceButtonLayout: profile.faceButtonLayout,
+            });
+          }
+        }
+        await transport.connect(target.address);
+      });
     },
-    [attempt, transport],
+    [
+      attempt,
+      settings.hostProfilesEnabled,
+      settings.hostProfiles,
+      settings.controllerMode,
+      updateSettings,
+      transport,
+    ],
   );
 
   const disconnect = useCallback(async () => {

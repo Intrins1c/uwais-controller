@@ -1,5 +1,5 @@
 import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
   LayoutChangeEvent,
@@ -17,6 +17,7 @@ import { useLayouts } from '../../layouts/LayoutsProvider';
 import { useEditableLayout } from '../../layouts/useEditableLayout';
 import { ScreenProps } from '../../navigation/types';
 import { useSettings } from '../../settings/SettingsProvider';
+import NativeHidDevice from '../../specs/NativeHidDevice';
 import { withAlpha } from '../../themes/color';
 import { useTheme } from '../../themes/ThemeProvider';
 import { ControllerMenu } from './ControllerMenu';
@@ -34,8 +35,17 @@ export function ControllerScreen({ navigation }: ScreenProps<'Controller'>) {
 
   const [size, setSize] = useState<Size | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dimmed, setDimmed] = useState(false);
+  const lastDimTap = useRef(0);
   const [monitored, setMonitored] = useState<ControllerState | null>(null);
   const activities = useActivityRegistry();
+
+  useEffect(() => {
+    NativeHidDevice?.setScreenDimmed(dimmed);
+    return () => {
+      NativeHidDevice?.setScreenDimmed(false);
+    };
+  }, [dimmed]);
 
   const { surface, measure, touchHandlers, releaseAll } = useControllerSession({
     controls: activeLayout.controls,
@@ -45,9 +55,26 @@ export function ControllerScreen({ navigation }: ScreenProps<'Controller'>) {
   });
 
   const openMenu = useCallback(() => {
+    setDimmed(false);
     releaseAll();
     setMenuOpen(true);
   }, [releaseAll]);
+
+  const startDim = useCallback(() => {
+    setMenuOpen(false);
+    lastDimTap.current = 0;
+    setDimmed(true);
+  }, []);
+
+  const handleDimTap = useCallback(() => {
+    const now = Date.now();
+    if (now - lastDimTap.current < 400) {
+      setDimmed(false);
+      lastDimTap.current = 0;
+      return;
+    }
+    lastDimTap.current = now;
+  }, []);
 
   // A stray back gesture mid-game should pause, not quit.
   useFocusEffect(
@@ -128,9 +155,19 @@ export function ControllerScreen({ navigation }: ScreenProps<'Controller'>) {
       {menuOpen && (
         <ControllerMenu
           onResume={() => setMenuOpen(false)}
+          onDim={startDim}
           onEdit={editLayout}
           onExit={() => navigation.goBack()}
         />
+      )}
+
+      {dimmed && (
+        <Pressable style={styles.dimOverlay} onPress={handleDimTap}>
+          <Text style={styles.dimTitle}>
+            Screen dimmed · Physical controls active
+          </Text>
+          <Text style={styles.dimHint}>Double-tap anywhere to wake</Text>
+        </Pressable>
       )}
     </View>
   );
@@ -161,5 +198,21 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 1,
+  },
+  dimOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: '#000000',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  dimTitle: {
+    color: 'rgba(255, 255, 255, 0.25)',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  dimHint: {
+    color: 'rgba(255, 255, 255, 0.16)',
+    fontSize: 11,
   },
 });

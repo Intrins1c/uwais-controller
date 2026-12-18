@@ -6,8 +6,10 @@ import {
   useMemo,
 } from 'react';
 import { ControllerMode } from '../bluetooth/types';
+import { GyroActivation, GyroMode } from '../input/gyro';
 import { usePersistentState } from '../storage/usePersistentState';
 import { FaceButtonLayout } from '../themes/glyphs';
+import { HostProfile } from './hostProfiles';
 
 export interface Settings {
   /** Controller emulation mode: Classic HID or Native BLE Xbox Series X|S. */
@@ -28,6 +30,20 @@ export interface Settings {
   swapPhysicalAbXy: boolean;
   /** On-screen face button layout: follow theme, Xbox (A bottom), or Nintendo (B bottom). */
   faceButtonLayout: FaceButtonLayout;
+  /** Remember and auto-apply settings and layout per paired host. */
+  hostProfilesEnabled: boolean;
+  /** Saved per-host preferences keyed by Bluetooth address. */
+  hostProfiles: Record<string, HostProfile>;
+  /** Vibrate when Xbox (BLE) host sends rumble output reports. */
+  rumbleEnabled: boolean;
+  /** Use device gyroscope to steer the right stick or mouse. */
+  gyroMode: GyroMode;
+  /** Condition required for gyro aiming to engage. */
+  gyroActivation: GyroActivation;
+  /** Gyro sensitivity multiplier. */
+  gyroSensitivity: number;
+  /** Flip gyro vertical axis. */
+  gyroInvertY: boolean;
   lastHostAddress: string | null;
 }
 
@@ -41,6 +57,13 @@ export const DEFAULT_SETTINGS: Settings = {
   autoReconnect: true,
   swapPhysicalAbXy: false,
   faceButtonLayout: 'theme',
+  hostProfilesEnabled: true,
+  hostProfiles: {},
+  rumbleEnabled: true,
+  gyroMode: 'off',
+  gyroActivation: 'l2',
+  gyroSensitivity: 1,
+  gyroInvertY: false,
   lastHostAddress: null,
 };
 
@@ -69,6 +92,10 @@ const reviveSettings = (stored: unknown): Settings => {
     ...DEFAULT_SETTINGS,
     ...raw,
     faceButtonLayout,
+    hostProfiles:
+      raw.hostProfiles && typeof raw.hostProfiles === 'object'
+        ? raw.hostProfiles
+        : {},
   };
 };
 

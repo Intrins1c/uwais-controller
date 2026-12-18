@@ -22,6 +22,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.os.BatteryManager
 import android.os.Build
 import android.os.ParcelUuid
 import androidx.core.content.ContextCompat
@@ -38,6 +39,8 @@ import java.util.concurrent.ConcurrentHashMap
 class BleXboxManager(
     private val context: Context,
     private val onStatusChanged: (HidStatus) -> Unit,
+    private val onRumble: (ByteArray) -> Unit = {},
+    private val onRumbleStop: () -> Unit = {},
 ) : ControllerManager {
 
   private val bluetoothManager: BluetoothManager? =
@@ -108,6 +111,7 @@ class BleXboxManager(
               host = null
               connectionState = BluetoothProfile.STATE_DISCONNECTED
               clientNotificationsEnabled.remove(device.address)
+              onRumbleStop()
               notifyStatus()
               // Resume advertising so hosts can reconnect or other hosts can discover the controller
               if (started) {
@@ -143,7 +147,7 @@ class BleXboxManager(
                 BleXboxDescriptor.UUID_CHAR_FIRMWARE ->
                     BleXboxDescriptor.FIRMWARE_REVISION.toByteArray(Charsets.UTF_8)
                 BleXboxDescriptor.UUID_CHAR_PNP_ID -> BleXboxDescriptor.PNP_ID
-                BleXboxDescriptor.UUID_CHAR_BATTERY_LEVEL -> BleXboxDescriptor.BATTERY_LEVEL
+                BleXboxDescriptor.UUID_CHAR_BATTERY_LEVEL -> readBatteryLevel()
                 BleXboxDescriptor.UUID_CHAR_HID_INFO -> BleXboxDescriptor.HID_INFO
                 BleXboxDescriptor.UUID_CHAR_PROTOCOL_MODE -> BleXboxDescriptor.PROTOCOL_MODE
                 BleXboxDescriptor.UUID_CHAR_REPORT_MAP -> BleXboxDescriptor.REPORT_MAP
@@ -183,7 +187,9 @@ class BleXboxManager(
               // Control point command acknowledged
             }
             BleXboxDescriptor.UUID_CHAR_REPORT -> {
-              // Output report 3 (Rumble/Haptics data from host)
+              if (characteristic != inputReportCharacteristic) {
+                onRumble(value)
+              }
             }
           }
           if (responseNeeded) {
@@ -323,10 +329,12 @@ class BleXboxManager(
     host = null
     connectionState = BluetoothProfile.STATE_DISCONNECTED
     clientNotificationsEnabled.clear()
+    onRumbleStop()
     notifyStatus()
   }
 
   override fun release() {
+    onRumbleStop()
     context.unregisterReceiver(adapterStateReceiver)
     stop()
     gattServer?.close()
@@ -378,6 +386,7 @@ class BleXboxManager(
     gattServer?.cancelConnection(device)
     gattServer?.close()
     gattServer = null
+    onRumbleStop()
     notifyStatus()
   }
 
@@ -672,11 +681,22 @@ class BleXboxManager(
     originalAdapterName = null
   }
 
+  private fun readBatteryLevel(): ByteArray {
+    return try {
+      val manager = context.getSystemService(BatteryManager::class.java)
+      val pct = manager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+      if (pct in 1..100) byteArrayOf(pct.toByte()) else BleXboxDescriptor.BATTERY_LEVEL
+    } catch (_: Exception) {
+      BleXboxDescriptor.BATTERY_LEVEL
+    }
+  }
+
   private fun resetConnection() {
     registered = false
     host = null
     connectionState = BluetoothProfile.STATE_DISCONNECTED
     clientNotificationsEnabled.clear()
+    onRumbleStop()
     notifyStatus()
   }
 
