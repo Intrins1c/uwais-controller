@@ -32,8 +32,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="latest"
+          VERSION="$(node -p "require('./package.json').version")"
           SHORT_SHA="${GITHUB_SHA::7}"
-          NOTES="Prebuilt Android APK from \`main\` (\`${SHORT_SHA}\`). Download \`uwais-controller.apk\` below and install it on your Android device."
+          NOTES="Prebuilt Android APK v${VERSION} from \`main\` (\`${SHORT_SHA}\`). Download \`uwais-controller.apk\` below and install it on your Android device."
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -42,10 +43,10 @@ jobs:
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" target/uwais-controller.apk --clobber
-            gh release edit "$TAG" --title "Uwais Controller (Latest)" --notes "$NOTES" --latest
+            gh release edit "$TAG" --title "Uwais Controller v${VERSION}" --notes "$NOTES" --latest
           else
             gh release create "$TAG" target/uwais-controller.apk \
-              --title "Uwais Controller (Latest)" \
+              --title "Uwais Controller v${VERSION}" \
               --notes "$NOTES" \
               --latest
           fi

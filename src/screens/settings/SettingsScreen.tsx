@@ -1,4 +1,5 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import packageJson from '../../../package.json';
 import { AppButton } from '../../components/AppButton';
 import { Card } from '../../components/Card';
 import { Screen } from '../../components/Screen';
@@ -23,6 +24,7 @@ const TROUBLESHOOTING = [
 
 export function SettingsScreen({ navigation }: ScreenProps<'Settings'>) {
   const { settings, updateSettings } = useSettings();
+  const { colors } = useTheme().theme;
 
   return (
     <Screen title="Settings" onBack={navigation.goBack}>
@@ -136,6 +138,13 @@ export function SettingsScreen({ navigation }: ScreenProps<'Settings'>) {
           <Card title="Good to know">
             <NumberedList items={TROUBLESHOOTING} bullet />
           </Card>
+          <Card title="About">
+            <SettingRow label="Uwais Controller" description="App version">
+              <Text style={[styles.version, { color: colors.textMuted }]}>
+                v{packageJson.version}
+              </Text>
+            </SettingRow>
+          </Card>
         </ScrollView>
       </View>
     </Screen>
@@ -194,5 +203,9 @@ const styles = StyleSheet.create({
   modeButtons: {
     flexDirection: 'row',
     gap: 6,
+  },
+  version: {
+    fontSize: 13,
+    fontWeight: '600',
   },
 });
