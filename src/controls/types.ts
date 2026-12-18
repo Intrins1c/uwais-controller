@@ -10,4 +10,6 @@ export interface ControlViewProps<T extends Control = Control> {
   rect: Rect;
   theme: Theme;
   activity: AnimatedActivity;
+  /** Visually swap face-button A/B and X/Y labels and colours. */
+  swapAbXy?: boolean;
 }

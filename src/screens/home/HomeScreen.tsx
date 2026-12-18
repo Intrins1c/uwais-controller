@@ -5,6 +5,7 @@ import { LayoutPreview } from '../../components/LayoutPreview';
 import { Screen } from '../../components/Screen';
 import { useLayouts } from '../../layouts/LayoutsProvider';
 import { ScreenProps } from '../../navigation/types';
+import { useSettings } from '../../settings/SettingsProvider';
 import { useTheme } from '../../themes/ThemeProvider';
 import { ConnectionCard } from './ConnectionCard';
 import { HostList } from './HostList';
@@ -12,6 +13,7 @@ import { HostList } from './HostList';
 export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const { theme } = useTheme();
   const { activeLayout } = useLayouts();
+  const { swapLayoutAbXy } = useSettings().settings;
   const [previewWidth, setPreviewWidth] = useState(0);
 
   return (
@@ -35,6 +37,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
                 layout={activeLayout}
                 theme={theme}
                 width={previewWidth}
+                swapAbXy={swapLayoutAbXy}
               />
             )}
           </Pressable>

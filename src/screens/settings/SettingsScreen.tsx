@@ -73,12 +73,18 @@ export function SettingsScreen({ navigation }: ScreenProps<'Settings'>) {
               onChange={haptics => updateSettings({ haptics })}
             />
             <ToggleRow
-              label="Swap A/B & X/Y"
-              description="Swap A/B and X/Y button outputs for on-screen and physical controls"
+              label="Swap A/B & X/Y inputs"
+              description="Swap A/B and X/Y button signals sent to the host (on-screen and physical)"
               value={settings.swapPhysicalAbXy}
               onChange={swapPhysicalAbXy =>
                 updateSettings({ swapPhysicalAbXy })
               }
+            />
+            <ToggleRow
+              label="Swap A/B & X/Y layout on screen"
+              description="Swap the A/B and X/Y button positions shown on screen"
+              value={settings.swapLayoutAbXy}
+              onChange={swapLayoutAbXy => updateSettings({ swapLayoutAbXy })}
             />
             <StepperRow
               label="Stick deadzone"

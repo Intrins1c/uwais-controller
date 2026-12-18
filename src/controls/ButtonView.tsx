@@ -11,12 +11,14 @@ export function ButtonView({
   rect,
   theme,
   activity,
+  swapAbXy,
 }: ControlViewProps<ButtonControl>) {
   const tint = theme.coloredFaceButtons
-    ? faceButtonColor(control.binding, theme.glyphs)
+    ? faceButtonColor(control.binding, theme.glyphs, swapAbXy)
     : undefined;
   const look = controlAppearance(theme, rect.height, tint);
-  const label = control.label ?? bindingLabel(control.binding, theme.glyphs);
+  const label =
+    control.label ?? bindingLabel(control.binding, theme.glyphs, swapAbXy);
   const fontSize = labelFontSize(label, rect.width, rect.height);
   const borderRadius =
     control.shape === 'square' ? rect.height * SQUARE_RADIUS : rect.height / 2;

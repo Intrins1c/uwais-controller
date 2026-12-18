@@ -100,18 +100,36 @@ export function gamepadButtonLabel(
   return GAMEPAD_LABELS[glyphs][button] ?? SHARED_LABELS[button] ?? '?';
 }
 
+const SWAPPED_FACE_BUTTON: Partial<Record<GamepadButton, GamepadButton>> = {
+  south: 'east',
+  east: 'south',
+  west: 'north',
+  north: 'west',
+};
+
+/** Swaps face-button bindings (south↔east, west↔north) for visual layout swapping. */
+export function swapAbXyBinding(binding: ButtonBinding): ButtonBinding {
+  if (binding.type !== 'gamepad') {
+    return binding;
+  }
+  const swapped = SWAPPED_FACE_BUTTON[binding.button];
+  return swapped ? { type: 'gamepad', button: swapped } : binding;
+}
+
 /** The text drawn on a button for whatever it is bound to. */
 export function bindingLabel(
   binding: ButtonBinding,
   glyphs: GlyphStyle,
+  swapAbXy = false,
 ): string {
-  switch (binding.type) {
+  const effective = swapAbXy ? swapAbXyBinding(binding) : binding;
+  switch (effective.type) {
     case 'gamepad':
-      return gamepadButtonLabel(binding.button, glyphs);
+      return gamepadButtonLabel(effective.button, glyphs);
     case 'key':
-      return keyLabel(binding.usage);
+      return keyLabel(effective.usage);
     case 'mouse':
-      return MOUSE_LABELS[binding.button];
+      return MOUSE_LABELS[effective.button];
   }
 }
 
@@ -119,11 +137,13 @@ export function bindingLabel(
 export function faceButtonColor(
   binding: ButtonBinding,
   glyphs: GlyphStyle,
+  swapAbXy = false,
 ): string | undefined {
-  if (binding.type !== 'gamepad') {
+  const effective = swapAbXy ? swapAbXyBinding(binding) : binding;
+  if (effective.type !== 'gamepad') {
     return undefined;
   }
   return (FACE_COLORS[glyphs] as Partial<Record<GamepadButton, string>>)[
-    binding.button
+    effective.button
   ];
 }

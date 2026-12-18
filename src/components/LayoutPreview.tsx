@@ -11,10 +11,11 @@ interface Props {
   layout: Layout;
   theme: Theme;
   width: number;
+  swapAbXy?: boolean;
 }
 
 /** A miniature, non-interactive rendering of a layout in a given theme. */
-export function LayoutPreview({ layout, theme, width }: Props) {
+export function LayoutPreview({ layout, theme, width, swapAbXy }: Props) {
   const size = useMemo(
     () => ({ width, height: width / PREVIEW_ASPECT }),
     [width],
@@ -31,7 +32,12 @@ export function LayoutPreview({ layout, theme, width }: Props) {
         },
       ]}
     >
-      <LayoutCanvas controls={layout.controls} size={size} theme={theme} />
+      <LayoutCanvas
+        controls={layout.controls}
+        size={size}
+        theme={theme}
+        swapAbXy={swapAbXy}
+      />
     </View>
   );
 }

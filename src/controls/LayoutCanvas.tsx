@@ -13,6 +13,8 @@ interface Props {
   theme: Theme;
   /** Live control state. Omit to draw the layout at rest, e.g. in previews. */
   activities?: ActivityRegistry;
+  /** Visually swap face-button A/B and X/Y labels and colours. */
+  swapAbXy?: boolean;
 }
 
 export function frameStyle(rect: Rect): ViewStyle {
@@ -25,7 +27,13 @@ export function frameStyle(rect: Rect): ViewStyle {
   };
 }
 
-function LayoutCanvasBase({ controls, size, theme, activities }: Props) {
+function LayoutCanvasBase({
+  controls,
+  size,
+  theme,
+  activities,
+  swapAbXy,
+}: Props) {
   const frames = useMemo(
     () =>
       controls.map(control => ({ control, rect: controlRect(control, size) })),
@@ -44,6 +52,7 @@ function LayoutCanvasBase({ controls, size, theme, activities }: Props) {
             rect={rect}
             theme={theme}
             activity={activities?.get(control.id) ?? IDLE_ANIMATED_ACTIVITY}
+            swapAbXy={swapAbXy}
           />
         </View>
       ))}

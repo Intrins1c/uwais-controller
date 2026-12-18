@@ -25,6 +25,8 @@ export interface Settings {
   autoReconnect: boolean;
   /** Swap A/B and X/Y outputs for on-screen and physical gamepad inputs. */
   swapPhysicalAbXy: boolean;
+  /** Swap A/B and X/Y button positions shown on screen (visual only). */
+  swapLayoutAbXy: boolean;
   lastHostAddress: string | null;
 }
 
@@ -37,6 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showInputMonitor: false,
   autoReconnect: true,
   swapPhysicalAbXy: false,
+  swapLayoutAbXy: false,
   lastHostAddress: null,
 };
 
