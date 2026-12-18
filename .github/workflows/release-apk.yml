@@ -1,0 +1,51 @@
+name: Publish APK Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - target/uwais-controller.apk
+      - .github/workflows/release-apk.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-apk
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify APK exists
+        run: |
+          test -f target/uwais-controller.apk
+          ls -lh target/uwais-controller.apk
+
+      - name: Publish or update latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="latest"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          NOTES="Prebuilt Android APK from \`main\` (\`${SHORT_SHA}\`). Download \`uwais-controller.apk\` below and install it on your Android device."
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f "$TAG" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG" --force
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" target/uwais-controller.apk --clobber
+            gh release edit "$TAG" --title "Uwais Controller (Latest)" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" target/uwais-controller.apk \
+              --title "Uwais Controller (Latest)" \
+              --notes "$NOTES" \
+              --latest
+          fi

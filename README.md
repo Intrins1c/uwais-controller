@@ -4,6 +4,14 @@ Turns an Android phone into a Bluetooth gamepad, keyboard and mouse for PCs,
 Steam Deck, Android TV and anything else that accepts standard Bluetooth input
 devices. No software is needed on the host.
 
+## Download
+
+- **[Download latest APK (GitHub Release)](https://github.com/Intrins1c/uwais-controller/releases/latest/download/uwais-controller.apk)** — or browse [Releases](https://github.com/Intrins1c/uwais-controller/releases/latest).
+- Direct repository download: [target/uwais-controller.apk](target/uwais-controller.apk?raw=1)
+
+Transfer the APK to your Android phone and open it to install (you may need to
+enable installing unknown apps for your browser or file manager).
+
 ## Requirements
 
 - An Android 9+ phone whose Bluetooth stack supports the HID device profile
