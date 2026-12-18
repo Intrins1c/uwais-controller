@@ -2,10 +2,22 @@ import { ControllerMode, ReportSink } from '../bluetooth/types';
 import { MOUSE_BUTTON_BITS, MouseButton } from '../hid/mouse';
 import { Control } from '../layouts/types';
 import { Size } from './geometry';
+import {
+  NEUTRAL_PHYSICAL_GAMEPAD,
+  PhysicalGamepadInput,
+  mergeControlActivities,
+  mergePhysicalGamepadState,
+  physicalActivitiesForControls,
+} from './physicalGamepad';
 import { ReportDispatcher } from './ReportDispatcher';
 import { resolveState } from './resolveState';
 import { TouchRouter } from './TouchRouter';
-import { ControlActivity, ControllerState } from './types';
+import {
+  ActivityMap,
+  ControlActivity,
+  ControllerState,
+  IDLE_ACTIVITY,
+} from './types';
 
 /** How long a tap on a touchpad holds the mouse button down. */
 const CLICK_DURATION_MS = 40;
@@ -14,6 +26,7 @@ export interface SessionOptions {
   deadzone: number;
   mouseSensitivity: number;
   controllerMode?: ControllerMode;
+  swapPhysicalAbXy?: boolean;
 }
 
 export interface SessionListeners {
@@ -40,6 +53,8 @@ export class ControllerSession {
   private remainderY = 0;
   /** Batches the many activity changes of one touch event into one resolve. */
   private dirty = false;
+  private physicalInput: PhysicalGamepadInput = NEUTRAL_PHYSICAL_GAMEPAD;
+  private readonly displayedActivities = new Map<string, ControlActivity>();
 
   constructor(
     private readonly controls: Control[],
@@ -83,7 +98,20 @@ export class ControllerSession {
     this.flush();
   }
 
+  setPhysicalInput(input: PhysicalGamepadInput): void {
+    this.physicalInput = input;
+    this.dirty = true;
+    this.flush();
+  }
+
   cancel(): void {
+    if (
+      this.physicalInput !== NEUTRAL_PHYSICAL_GAMEPAD ||
+      this.displayedActivities.size > 0
+    ) {
+      this.dirty = true;
+    }
+    this.physicalInput = NEUTRAL_PHYSICAL_GAMEPAD;
     this.router.cancelAll();
     this.flush();
   }
@@ -93,7 +121,10 @@ export class ControllerSession {
     this.clickTimers.forEach(clearTimeout);
     this.clickTimers.clear();
     this.clickMask = 0;
+    this.physicalInput = NEUTRAL_PHYSICAL_GAMEPAD;
     this.router.cancelAll();
+    this.dirty = false;
+    this.syncDisplayedActivities(new Map());
     this.dispatcher.reset();
   }
 
@@ -103,7 +134,6 @@ export class ControllerSession {
     previous: ControlActivity,
   ): void {
     this.dirty = true;
-    this.listeners.onActivity(control.id, activity);
 
     // D-pads click on every new direction, like the real thing.
     const newDirection =
@@ -121,12 +151,48 @@ export class ControllerSession {
     }
     this.dirty = false;
 
+    const physicalOptions = {
+      deadzone: this.options.deadzone,
+      swapAbXy: this.options.swapPhysicalAbXy,
+    };
+    const physicalActivities = physicalActivitiesForControls(
+      this.controls,
+      this.physicalInput,
+      physicalOptions,
+    );
+    const mergedActivities = mergeControlActivities(
+      this.router.activities,
+      physicalActivities,
+    );
+    this.syncDisplayedActivities(mergedActivities);
+
     const state = resolveState(this.controls, this.router.activities, {
       deadzone: this.options.deadzone,
     });
+    state.gamepad = mergePhysicalGamepadState(
+      state.gamepad,
+      this.physicalInput,
+      physicalOptions,
+    );
     state.mouse.buttons |= this.clickMask;
     this.dispatcher.update(state);
     this.listeners.onState?.(state);
+  }
+
+  private syncDisplayedActivities(nextMap: ActivityMap): void {
+    for (const control of this.controls) {
+      const id = control.id;
+      const previous = this.displayedActivities.get(id) ?? IDLE_ACTIVITY;
+      const next = nextMap.get(id) ?? IDLE_ACTIVITY;
+      if (!activitiesEqual(previous, next)) {
+        if (activitiesEqual(next, IDLE_ACTIVITY)) {
+          this.displayedActivities.delete(id);
+        } else {
+          this.displayedActivities.set(id, next);
+        }
+        this.listeners.onActivity(id, next);
+      }
+    }
   }
 
   private moveMouse(dx: number, dy: number): void {
@@ -157,4 +223,13 @@ export class ControllerSession {
     }, CLICK_DURATION_MS);
     this.clickTimers.add(timer);
   }
+}
+
+function activitiesEqual(a: ControlActivity, b: ControlActivity): boolean {
+  return (
+    a.pressed === b.pressed &&
+    a.x === b.x &&
+    a.y === b.y &&
+    a.value === b.value
+  );
 }

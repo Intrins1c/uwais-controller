@@ -7,6 +7,7 @@ import { Size } from '../../input/geometry';
 import { ControllerState } from '../../input/types';
 import { Control } from '../../layouts/types';
 import { useSettings } from '../../settings/SettingsProvider';
+import NativeHidDevice from '../../specs/NativeHidDevice';
 
 const HAPTIC_MS = 8;
 
@@ -34,6 +35,7 @@ export function useControllerSession({
     stickDeadzone,
     mouseSensitivity,
     controllerMode,
+    swapPhysicalAbXy,
   } = useSettings().settings;
   const session = useRef<ControllerSession | null>(null);
   const surface = useRef<ComponentRef<typeof View>>(null);
@@ -48,7 +50,12 @@ export function useControllerSession({
       controls,
       size,
       transport,
-      { deadzone: stickDeadzone, mouseSensitivity, controllerMode },
+      {
+        deadzone: stickDeadzone,
+        mouseSensitivity,
+        controllerMode,
+        swapPhysicalAbXy,
+      },
       {
         onActivity: activities.apply,
         onFeedback: haptics ? () => Vibration.vibrate(HAPTIC_MS) : undefined,
@@ -56,7 +63,11 @@ export function useControllerSession({
       },
     );
     session.current = created;
+    const subscription = NativeHidDevice?.onGamepadInput(event =>
+      created.setPhysicalInput(event),
+    );
     return () => {
+      subscription?.remove();
       created.dispose();
       session.current = null;
     };
@@ -67,6 +78,7 @@ export function useControllerSession({
     stickDeadzone,
     mouseSensitivity,
     controllerMode,
+    swapPhysicalAbXy,
     haptics,
     activities,
     onState,

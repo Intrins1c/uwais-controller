@@ -21,6 +21,21 @@ export type NativeHidStatus = {
   hostName: string;
 };
 
+export type NativeGamepadInput = {
+  /** Bitmask built from GAMEPAD_BUTTON_BITS. */
+  buttons: number;
+  dpadUp: boolean;
+  dpadDown: boolean;
+  dpadLeft: boolean;
+  dpadRight: boolean;
+  lx: number;
+  ly: number;
+  rx: number;
+  ry: number;
+  lt: number;
+  rt: number;
+};
+
 export interface Spec extends TurboModule {
   getStatus(): Promise<NativeHidStatus>;
   start(): Promise<void>;
@@ -34,6 +49,7 @@ export interface Spec extends TurboModule {
   setMode(mode: string): Promise<void>;
 
   readonly onStatusChanged: CodegenTypes.EventEmitter<NativeHidStatus>;
+  readonly onGamepadInput: CodegenTypes.EventEmitter<NativeGamepadInput>;
 }
 
 export default TurboModuleRegistry.get<Spec>('HidDevice');

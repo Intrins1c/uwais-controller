@@ -44,11 +44,13 @@ class HidDeviceModule(reactContext: ReactApplicationContext) : NativeHidDeviceSp
 
   init {
     reactContext.addActivityEventListener(activityListener)
+    PhysicalGamepadBridge.setListener { state -> emitOnGamepadInput(state.toMap()) }
   }
 
   override fun getName(): String = NAME
 
   override fun invalidate() {
+    PhysicalGamepadBridge.setListener(null)
     reactApplicationContext.removeActivityEventListener(activityListener)
     classicManager.release()
     bleXboxManager.release()
@@ -161,6 +163,21 @@ class HidDeviceModule(reactContext: ReactApplicationContext) : NativeHidDeviceSp
         putString("connection", connection)
         putString("hostAddress", hostAddress)
         putString("hostName", hostName)
+      }
+
+  private fun PhysicalGamepadState.toMap(): WritableMap =
+      Arguments.createMap().apply {
+        putInt("buttons", buttons)
+        putBoolean("dpadUp", dpadUp)
+        putBoolean("dpadDown", dpadDown)
+        putBoolean("dpadLeft", dpadLeft)
+        putBoolean("dpadRight", dpadRight)
+        putDouble("lx", lx.toDouble())
+        putDouble("ly", ly.toDouble())
+        putDouble("rx", rx.toDouble())
+        putDouble("ry", ry.toDouble())
+        putDouble("lt", lt.toDouble())
+        putDouble("rt", rt.toDouble())
       }
 
   private class PendingRequest(val code: Int, val promise: Promise)

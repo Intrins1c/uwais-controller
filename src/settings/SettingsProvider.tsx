@@ -23,6 +23,8 @@ export interface Settings {
   showInputMonitor: boolean;
   /** Reconnect to the last host when the app opens. */
   autoReconnect: boolean;
+  /** Swap physical A/B and X/Y for handhelds configured in Nintendo layout. */
+  swapPhysicalAbXy: boolean;
   lastHostAddress: string | null;
 }
 
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   demoMode: false,
   showInputMonitor: false,
   autoReconnect: true,
+  swapPhysicalAbXy: false,
   lastHostAddress: null,
 };
 

@@ -12,7 +12,7 @@ import { ActivityMap, ControllerState } from './types';
 /** Stick deflection needed before it counts as a digital direction. */
 const DIGITAL_THRESHOLD = 0.4;
 /** Trigger travel at which the digital L2/R2 button also reports pressed. */
-const TRIGGER_BUTTON_THRESHOLD = 0.12;
+export const TRIGGER_BUTTON_THRESHOLD = 0.12;
 
 const DIRECTION_KEYS = {
   wasd: { up: Key.W, down: Key.S, left: Key.A, right: Key.D },

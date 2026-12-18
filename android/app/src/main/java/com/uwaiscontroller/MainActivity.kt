@@ -1,6 +1,8 @@
 package com.uwaiscontroller
 
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -9,6 +11,7 @@ import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
+import com.uwaiscontroller.hid.PhysicalGamepadBridge
 
 class MainActivity : ReactActivity() {
 
@@ -34,7 +37,21 @@ class MainActivity : ReactActivity() {
 
   override fun onWindowFocusChanged(hasFocus: Boolean) {
     super.onWindowFocusChanged(hasFocus)
-    if (hasFocus) hideSystemBars()
+    if (hasFocus) {
+      hideSystemBars()
+    } else {
+      PhysicalGamepadBridge.reset()
+    }
+  }
+
+  override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+    if (PhysicalGamepadBridge.onKeyEvent(event)) return true
+    return super.dispatchKeyEvent(event)
+  }
+
+  override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+    if (PhysicalGamepadBridge.onGenericMotionEvent(event)) return true
+    return super.dispatchGenericMotionEvent(event)
   }
 
   /** Keeps system bars away from the thumbs; a swipe from the edge reveals them briefly. */
