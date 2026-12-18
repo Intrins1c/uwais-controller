@@ -1,5 +1,6 @@
 import { Rect } from '../input/geometry';
 import { Control } from '../layouts/types';
+import { FaceButtonLayout } from '../themes/glyphs';
 import { Theme } from '../themes/types';
 import { AnimatedActivity } from './animatedActivity';
 
@@ -10,6 +11,6 @@ export interface ControlViewProps<T extends Control = Control> {
   rect: Rect;
   theme: Theme;
   activity: AnimatedActivity;
-  /** Visually swap face-button A/B and X/Y labels and colours. */
-  swapAbXy?: boolean;
+  /** Override face-button A/B & X/Y labels and colours on screen. */
+  faceButtonLayout?: FaceButtonLayout;
 }

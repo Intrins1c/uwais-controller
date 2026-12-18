@@ -13,7 +13,7 @@ import { HostList } from './HostList';
 export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const { theme } = useTheme();
   const { activeLayout } = useLayouts();
-  const { swapLayoutAbXy } = useSettings().settings;
+  const { faceButtonLayout } = useSettings().settings;
   const [previewWidth, setPreviewWidth] = useState(0);
 
   return (
@@ -37,7 +37,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
                 layout={activeLayout}
                 theme={theme}
                 width={previewWidth}
-                swapAbXy={swapLayoutAbXy}
+                faceButtonLayout={faceButtonLayout}
               />
             )}
           </Pressable>

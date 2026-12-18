@@ -100,36 +100,35 @@ export function gamepadButtonLabel(
   return GAMEPAD_LABELS[glyphs][button] ?? SHARED_LABELS[button] ?? '?';
 }
 
-const SWAPPED_FACE_BUTTON: Partial<Record<GamepadButton, GamepadButton>> = {
-  south: 'east',
-  east: 'south',
-  west: 'north',
-  north: 'west',
-};
+export type FaceButtonLayout = 'theme' | 'xbox' | 'nintendo';
 
-/** Swaps face-button bindings (south↔east, west↔north) for visual layout swapping. */
-export function swapAbXyBinding(binding: ButtonBinding): ButtonBinding {
-  if (binding.type !== 'gamepad') {
-    return binding;
-  }
-  const swapped = SWAPPED_FACE_BUTTON[binding.button];
-  return swapped ? { type: 'gamepad', button: swapped } : binding;
+function isFaceButton(button: GamepadButton): button is FaceButton {
+  return (
+    button === 'south' ||
+    button === 'east' ||
+    button === 'west' ||
+    button === 'north'
+  );
 }
 
 /** The text drawn on a button for whatever it is bound to. */
 export function bindingLabel(
   binding: ButtonBinding,
   glyphs: GlyphStyle,
-  swapAbXy = false,
+  faceLayout: FaceButtonLayout = 'theme',
 ): string {
-  const effective = swapAbXy ? swapAbXyBinding(binding) : binding;
-  switch (effective.type) {
-    case 'gamepad':
-      return gamepadButtonLabel(effective.button, glyphs);
+  switch (binding.type) {
+    case 'gamepad': {
+      const style =
+        faceLayout !== 'theme' && isFaceButton(binding.button)
+          ? faceLayout
+          : glyphs;
+      return gamepadButtonLabel(binding.button, style);
+    }
     case 'key':
-      return keyLabel(effective.usage);
+      return keyLabel(binding.usage);
     case 'mouse':
-      return MOUSE_LABELS[effective.button];
+      return MOUSE_LABELS[binding.button];
   }
 }
 
@@ -137,13 +136,13 @@ export function bindingLabel(
 export function faceButtonColor(
   binding: ButtonBinding,
   glyphs: GlyphStyle,
-  swapAbXy = false,
+  faceLayout: FaceButtonLayout = 'theme',
 ): string | undefined {
-  const effective = swapAbXy ? swapAbXyBinding(binding) : binding;
-  if (effective.type !== 'gamepad') {
+  if (binding.type !== 'gamepad') {
     return undefined;
   }
-  return (FACE_COLORS[glyphs] as Partial<Record<GamepadButton, string>>)[
-    effective.button
+  const palette = faceLayout !== 'theme' ? faceLayout : glyphs;
+  return (FACE_COLORS[palette] as Partial<Record<GamepadButton, string>>)[
+    binding.button
   ];
 }

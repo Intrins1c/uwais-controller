@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import { StyleSheet, View, ViewStyle } from 'react-native';
 import { Rect, Size, controlRect } from '../input/geometry';
 import { Control } from '../layouts/types';
+import { FaceButtonLayout } from '../themes/glyphs';
 import { Theme } from '../themes/types';
 import { ActivityRegistry, IDLE_ANIMATED_ACTIVITY } from './animatedActivity';
 import { ControlView } from './ControlView';
@@ -13,8 +14,8 @@ interface Props {
   theme: Theme;
   /** Live control state. Omit to draw the layout at rest, e.g. in previews. */
   activities?: ActivityRegistry;
-  /** Visually swap face-button A/B and X/Y labels and colours. */
-  swapAbXy?: boolean;
+  /** Override face-button A/B & X/Y labels and colours on screen. */
+  faceButtonLayout?: FaceButtonLayout;
 }
 
 export function frameStyle(rect: Rect): ViewStyle {
@@ -32,7 +33,7 @@ function LayoutCanvasBase({
   size,
   theme,
   activities,
-  swapAbXy,
+  faceButtonLayout,
 }: Props) {
   const frames = useMemo(
     () =>
@@ -52,7 +53,7 @@ function LayoutCanvasBase({
             rect={rect}
             theme={theme}
             activity={activities?.get(control.id) ?? IDLE_ANIMATED_ACTIVITY}
-            swapAbXy={swapAbXy}
+            faceButtonLayout={faceButtonLayout}
           />
         </View>
       ))}

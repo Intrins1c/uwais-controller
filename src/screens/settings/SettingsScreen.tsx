@@ -3,10 +3,50 @@ import packageJson from '../../../package.json';
 import { AppButton } from '../../components/AppButton';
 import { Card } from '../../components/Card';
 import { Screen } from '../../components/Screen';
-import { SettingRow, StepperRow, ToggleRow } from '../../components/SettingRow';
+import {
+  DropdownOption,
+  DropdownRow,
+  SettingRow,
+  StepperRow,
+  ToggleRow,
+} from '../../components/SettingRow';
 import { ScreenProps } from '../../navigation/types';
 import { useSettings } from '../../settings/SettingsProvider';
+import { FaceButtonLayout } from '../../themes/glyphs';
 import { useTheme } from '../../themes/ThemeProvider';
+
+type InputButtonLayout = 'xbox' | 'nintendo';
+
+const INPUT_LAYOUT_OPTIONS: DropdownOption<InputButtonLayout>[] = [
+  {
+    value: 'xbox',
+    label: 'Xbox layout',
+    description: 'A bottom · B right · X left · Y top',
+  },
+  {
+    value: 'nintendo',
+    label: 'Nintendo layout',
+    description: 'B bottom · A right · Y left · X top',
+  },
+];
+
+const SCREEN_LAYOUT_OPTIONS: DropdownOption<FaceButtonLayout>[] = [
+  {
+    value: 'theme',
+    label: 'Match theme',
+    description: "Follows your active theme's button labels",
+  },
+  {
+    value: 'xbox',
+    label: 'Xbox layout',
+    description: 'A bottom · B right · X left · Y top',
+  },
+  {
+    value: 'nintendo',
+    label: 'Nintendo layout',
+    description: 'B bottom · A right · Y left · X top',
+  },
+];
 
 const PAIRING_STEPS = [
   'Tap "Pair new device" on the home screen to make this phone visible.',
@@ -24,7 +64,19 @@ const TROUBLESHOOTING = [
 
 export function SettingsScreen({ navigation }: ScreenProps<'Settings'>) {
   const { settings, updateSettings } = useSettings();
-  const { colors } = useTheme().theme;
+  const { colors, glyphs } = useTheme().theme;
+  const themeLayoutHint =
+    glyphs === 'nintendo'
+      ? 'Nintendo: B bottom · A right'
+      : glyphs === 'playstation'
+      ? 'PlayStation: ✕ bottom · ○ right'
+      : 'Xbox: A bottom · B right';
+  const screenLayoutDescription =
+    settings.faceButtonLayout === 'xbox'
+      ? 'Showing Xbox buttons (A bottom · B right)'
+      : settings.faceButtonLayout === 'nintendo'
+      ? 'Showing Nintendo buttons (B bottom · A right)'
+      : `Matches theme (currently ${themeLayoutHint})`;
 
   return (
     <Screen title="Settings" onBack={navigation.goBack}>
@@ -72,19 +124,27 @@ export function SettingsScreen({ navigation }: ScreenProps<'Settings'>) {
               value={settings.haptics}
               onChange={haptics => updateSettings({ haptics })}
             />
-            <ToggleRow
-              label="Swap A/B & X/Y inputs"
-              description="Swap A/B and X/Y button signals sent to the host (on-screen and physical)"
-              value={settings.swapPhysicalAbXy}
-              onChange={swapPhysicalAbXy =>
-                updateSettings({ swapPhysicalAbXy })
+            <DropdownRow
+              label="Button inputs"
+              description={
+                settings.swapPhysicalAbXy
+                  ? 'Sending Nintendo layout (B bottom · A right)'
+                  : 'Sending Xbox layout (A bottom · B right)'
+              }
+              value={settings.swapPhysicalAbXy ? 'nintendo' : 'xbox'}
+              options={INPUT_LAYOUT_OPTIONS}
+              onChange={layout =>
+                updateSettings({ swapPhysicalAbXy: layout === 'nintendo' })
               }
             />
-            <ToggleRow
-              label="Swap A/B & X/Y layout on screen"
-              description="Swap the A/B and X/Y button positions shown on screen"
-              value={settings.swapLayoutAbXy}
-              onChange={swapLayoutAbXy => updateSettings({ swapLayoutAbXy })}
+            <DropdownRow
+              label="On-screen layout"
+              description={screenLayoutDescription}
+              value={settings.faceButtonLayout}
+              options={SCREEN_LAYOUT_OPTIONS}
+              onChange={faceButtonLayout =>
+                updateSettings({ faceButtonLayout })
+              }
             />
             <StepperRow
               label="Stick deadzone"

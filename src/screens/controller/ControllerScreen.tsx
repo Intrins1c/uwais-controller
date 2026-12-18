@@ -29,7 +29,7 @@ export function ControllerScreen({ navigation }: ScreenProps<'Controller'>) {
   const { theme } = useTheme();
   const { activeLayout } = useLayouts();
   const { status } = useHid();
-  const { showInputMonitor, swapLayoutAbXy } = useSettings().settings;
+  const { showInputMonitor, faceButtonLayout } = useSettings().settings;
   const toEditable = useEditableLayout();
 
   const [size, setSize] = useState<Size | null>(null);
@@ -98,7 +98,7 @@ export function ControllerScreen({ navigation }: ScreenProps<'Controller'>) {
             size={size}
             theme={theme}
             activities={activities}
-            swapAbXy={swapLayoutAbXy}
+            faceButtonLayout={faceButtonLayout}
           />
         )}
       </View>

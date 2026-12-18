@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LayoutCanvas } from '../controls/LayoutCanvas';
 import { Layout } from '../layouts/types';
+import { FaceButtonLayout } from '../themes/glyphs';
 import { Theme } from '../themes/types';
 
 /** Width-to-height ratio of a typical phone held sideways. */
@@ -11,11 +12,16 @@ interface Props {
   layout: Layout;
   theme: Theme;
   width: number;
-  swapAbXy?: boolean;
+  faceButtonLayout?: FaceButtonLayout;
 }
 
 /** A miniature, non-interactive rendering of a layout in a given theme. */
-export function LayoutPreview({ layout, theme, width, swapAbXy }: Props) {
+export function LayoutPreview({
+  layout,
+  theme,
+  width,
+  faceButtonLayout,
+}: Props) {
   const size = useMemo(
     () => ({ width, height: width / PREVIEW_ASPECT }),
     [width],
@@ -36,7 +42,7 @@ export function LayoutPreview({ layout, theme, width, swapAbXy }: Props) {
         controls={layout.controls}
         size={size}
         theme={theme}
-        swapAbXy={swapAbXy}
+        faceButtonLayout={faceButtonLayout}
       />
     </View>
   );
