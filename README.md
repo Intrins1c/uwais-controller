@@ -1,3 +1,5 @@
+![Uwais Controller](assets/banner.png)
+
 # Uwais Controller
 
 Turns an Android phone or handheld into a Bluetooth gamepad, keyboard and mouse
