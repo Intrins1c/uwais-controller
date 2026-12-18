@@ -1,12 +1,13 @@
 # Uwais Controller
 
-Turns an Android phone into a Bluetooth gamepad, keyboard and mouse for PCs,
-Steam Deck, Android TV and anything else that accepts standard Bluetooth input
-devices. No software is needed on the host.
+Turns an Android phone or handheld into a Bluetooth gamepad, keyboard and mouse
+for PCs, Steam Deck, Android TV and anything else that accepts standard
+Bluetooth input devices. Supports both native **Xbox Series X|S (BLE)** and
+**Classic HID** emulation modes. No software is needed on the host.
 
 ## Download
 
-- **[Download latest APK (GitHub Release)](https://github.com/Intrins1c/uwais-controller/releases/latest/download/uwais-controller.apk)** — or browse [Releases](https://github.com/Intrins1c/uwais-controller/releases/latest).
+- **[Download latest APK (GitHub Release)](https://github.com/bamlak-t/uwais-controller/releases/latest/download/uwais-controller.apk)** — or browse [Releases](https://github.com/bamlak-t/uwais-controller/releases/latest).
 - Direct repository download: [target/uwais-controller.apk](target/uwais-controller.apk?raw=1)
 
 Transfer the APK to your Android phone and open it to install (you may need to
@@ -41,11 +42,25 @@ app without a host.
 If the phone was paired with the computer before the app was installed, remove
 it on the computer and pair again so the host learns about the controller.
 
-The phone appears as a generic gamepad. Games that only accept Xbox controllers
-need Steam Input or a similar remapper.
+Choose an emulation mode in **Settings → Emulation Mode**:
+
+- **Xbox (BLE)** presents the device as an Xbox Series X|S wireless controller
+  over Bluetooth LE for native XInput support on Windows without Steam Input or
+  other remappers.
+- **Classic** exposes a combo gamepad, keyboard and mouse over Bluetooth HID.
+
+If you switch emulation modes after pairing, remove the device in the
+computer's Bluetooth settings and pair again so the host picks up the new
+profile.
 
 ## Features
 
+- **Emulation modes**: Xbox Series X|S over BLE (native Windows XInput) and
+  Classic HID (gamepad, keyboard & mouse combo).
+- **Physical gamepad passthrough**: forwards USB/Bluetooth controllers and
+  built-in Android handheld controls alongside on-screen controls, with a
+  **Swap physical A/B & X/Y** toggle in Settings for handhelds using Nintendo
+  button layout.
 - **Layouts**: offset sticks (Xbox-style), symmetric sticks (PlayStation-style),
   retro pad, shooter, racing with analog pedals, arcade stick (Vewlix),
   leverless, keyboard & mouse with trackpad, and a full keyboard.
@@ -56,16 +71,17 @@ need Steam Input or a similar remapper.
   (Xbox, PlayStation, Nintendo), accent, background, coloured face buttons and
   opacity.
 - Multi-touch with slide-between-buttons, haptics, stick deadzone, pointer
-  speed, auto reconnect and an input monitor overlay.
+  speed, auto reconnect, an input monitor overlay and an **About** version
+  display in Settings.
 
 ## Project layout
 
 ```
-android/app/src/main/java/com/uwaiscontroller/hid   Bluetooth HID native module
+android/app/src/main/java/com/uwaiscontroller/hid   Bluetooth HID, BLE Xbox, and physical gamepad native modules
 src/specs        TurboModule spec for the native module
 src/hid          HID report formats and encoders
 src/bluetooth    Transport (native and mock), permissions, connection state
-src/input        Touch routing, state resolution, report dispatch
+src/input        Touch routing, physical gamepad merging, state resolution, report dispatch
 src/layouts      Layout model, presets and editing helpers
 src/controls     Control renderers
 src/themes       Theme presets, colour helpers, glyphs
@@ -75,8 +91,8 @@ src/screens      App screens
 src/navigation   Navigation stack
 ```
 
-The HID report descriptor in `HidDescriptor.kt` and the encoders in
-`src/hid/reports.ts` must stay in sync.
+The HID report descriptors in `HidDescriptor.kt` and `BleXboxDescriptor.kt` and
+the encoders in `src/hid/reports.ts` must stay in sync.
 
 ## Checks
 
